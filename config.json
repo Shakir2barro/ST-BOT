@@ -28,7 +28,7 @@
   },
   "antiInbox": false,
   "nickNameBot": "UCHIWA| BOT",
-  "prefix": "+",
+  "prefix": "#",
   "usePrefix": {
     "enable": true,
     "adminUsePrefix": {
@@ -138,9 +138,9 @@
     },
     "sendToAdmin": {
       "enable": false,
-      "adminId": ""
+      "adminId": "61573990095261"
     },
-    "message": "🤖 ST-BOT is online and ready!",
+    "message": "🤖 UCHIWA-BOT is online and ready!",
     "notes": "Bot startup notification settings. @msgr thread IDs are sent after E2EE is fully ready."
   },
   "threadApproval": {
