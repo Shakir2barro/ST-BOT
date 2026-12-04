@@ -1,14 +1,14 @@
 
 const axios = require("axios");
-const { createCanvas, loadImage } = require("canvas");
 const fs = require("fs-extra");
 const path = require("path");
-const { Readable } = require("stream");
+const { createCanvas, loadImage } = require("canvas");
+const { getStreamFromURL } = global.utils;
 
 const API = "https://egret-driving-cattle.ngrok-free.app/api/pin";
 const CACHE = path.join(__dirname, "cache");
 
-async function getImages(query) {
+async function searchPinterest(query) {
   const response = await axios.get(API, {
     params: { query, num: 90 },
     timeout: 30000
@@ -20,31 +20,47 @@ async function getImages(query) {
     : data?.results || data?.data || data?.images || [];
 
   return results
-    .map(item => typeof item === "string" ? item : item?.url || item?.image)
-    .filter(url => typeof url === "string" && /^https?:\/\//i.test(url));
+    .map(item => typeof item === "string"
+      ? item
+      : item?.url || item?.image || item?.imageUrl
+    )
+    .filter(url =>
+      typeof url === "string" &&
+      /^https?:\/\//i.test(url)
+    );
 }
 
-async function downloadImage(url) {
-  try {
-    const response = await axios.get(url, {
-      responseType: "arraybuffer",
-      timeout: 20000,
-      maxContentLength: 15 * 1024 * 1024,
-      headers: { "User-Agent": "Mozilla/5.0" }
-    });
+async function sendPinterestImages(message, urls, query) {
+  let sent = 0;
+  let failed = 0;
 
-    const buffer = Buffer.from(response.data);
-    if (!buffer.length) return null;
+  for (const url of urls) {
+    try {
+      const stream = await getStreamFromURL(url);
 
-    const image = await loadImage(buffer);
-    return { buffer, image };
-  } catch (error) {
-    console.error("Image error:", error.message);
-    return null;
+      if (!stream) {
+        failed++;
+        continue;
+      }
+
+      await message.reply({
+        body: `📌 Pinterest : ${query}`,
+        attachment: stream
+      });
+
+      sent++;
+    } catch (error) {
+      failed++;
+      console.error("Pinterest image error:", error.message);
+    }
   }
+
+  return { sent, failed };
 }
 
 async function generateCanvas(urls, query, page, totalPages) {
+  await fs.ensureDir(CACHE);
+
   const width = 800;
   const height = 1600;
   const canvas = createCanvas(width, height);
@@ -67,35 +83,41 @@ async function generateCanvas(urls, query, page, totalPages) {
   const displayedMap = [];
 
   for (let i = 0; i < urls.length; i++) {
-    const result = await downloadImage(urls[i]);
-    if (!result) continue;
+    try {
+      const response = await axios.get(urls[i], {
+        responseType: "arraybuffer",
+        timeout: 15000,
+        headers: { "User-Agent": "Mozilla/5.0" }
+      });
 
-    const img = result.image;
-    const col = heights.indexOf(Math.min(...heights));
+      const img = await loadImage(Buffer.from(response.data));
+      const col = heights.indexOf(Math.min(...heights));
 
-    const x = padding + col * (columnWidth + padding);
-    const y = heights[col];
+      const x = padding + col * (columnWidth + padding);
+      const y = heights[col];
+      const scale = Math.min(columnWidth / img.width, 450 / img.height);
+      const h = img.height * scale;
 
-    const scale = Math.min(
-      columnWidth / img.width,
-      480 / img.height
-    );
+      ctx.drawImage(img, x, y, columnWidth, h);
 
-    const h = img.height * scale;
+      const number = displayedMap.length + 1;
+      displayedMap.push(i);
 
-    ctx.drawImage(img, x, y, columnWidth, h);
+      ctx.fillStyle = "rgba(0,0,0,0.7)";
+      ctx.fillRect(x, y, 45, 25);
 
-    const number = displayedMap.length + 1;
-    displayedMap.push(i);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 15px Arial";
+      ctx.fillText(`#${number}`, x + 7, y + 18);
 
-    ctx.fillStyle = "rgba(0,0,0,0.7)";
-    ctx.fillRect(x, y, 45, 25);
+      heights[col] += h + padding;
+    } catch (error) {
+      console.log("Canvas image error:", error.message);
+    }
+  }
 
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 15px Arial";
-    ctx.fillText(`#${number}`, x + 7, y + 18);
-
-    heights[col] += h + padding;
+  if (!displayedMap.length) {
+    throw new Error("Aucune image valide pour le Canvas.");
   }
 
   ctx.fillStyle = "#ffffff";
@@ -103,52 +125,28 @@ async function generateCanvas(urls, query, page, totalPages) {
   ctx.textAlign = "center";
   ctx.fillText(`Page ${page}/${totalPages}`, width / 2, 1560);
 
-  await fs.ensureDir(CACHE);
-
-  const outputPath = path.join(
-    CACHE,
-    `pinterest_${Date.now()}.png`
-  );
-
+  const outputPath = path.join(CACHE, `pin_${Date.now()}.png`);
   await fs.writeFile(outputPath, canvas.toBuffer("image/png"));
 
   return { outputPath, displayedMap };
-}
-
-async function sendImages(message, urls, query) {
-  let sent = 0;
-
-  for (const url of urls) {
-    const result = await downloadImage(url);
-    if (!result) continue;
-
-    try {
-      await message.reply({
-        body: `📌 Pinterest : ${query}`,
-        attachment: Readable.from(result.buffer)
-      });
-      sent++;
-    } catch (error) {
-      console.error("Send error:", error.message);
-    }
-  }
-
-  return sent;
 }
 
 module.exports = {
   config: {
     name: "pinterest",
     aliases: ["pin", "Pinterest"],
-    version: "3.0.0",
+    version: "3.1.0",
     author: "Lucifer Morningstar",
     countDown: 10,
     role: 0,
     shortDescription: "Recherche des images Pinterest",
-    longDescription: "Recherche et envoie des images Pinterest directement dans Messenger.",
+    longDescription: "Recherche et envoie directement des images Pinterest dans Messenger.",
     category: "Image",
     guide: {
-      fr: "{pn} Naruto\n{pn} Naruto -5\n{pn} anime wallpaper"
+      fr:
+        "{pn} Naruto\n" +
+        "{pn} Naruto -5\n" +
+        "{pn} anime wallpaper"
     }
   },
 
@@ -173,43 +171,47 @@ module.exports = {
           "│\n" +
           "│ • pinterest Naruto\n" +
           "│ • pinterest Naruto -5\n" +
-          "│ • pinterest anime wallpaper\n" +
+          "│ • pinterest anime\n" +
           "╰──────────────────╯\n\n" +
           "ᏝᏬᏨᎥᎰᎬᏒ ᎷᎾᏒᏁᎨᎶᏕᎿᎯᏒ"
         );
       }
 
-      loading = await message.reply("🔍 Recherche des images Pinterest...");
+      loading = await message.reply("🔍 Recherche sur Pinterest...");
 
-      const allImageUrls = await getImages(query);
+      const allImageUrls = await searchPinterest(query);
 
       if (!allImageUrls.length) {
         await message.unsend(loading.messageID).catch(() => {});
-        return message.reply("❌ Aucune image trouvée pour cette recherche.");
+        return message.reply("❌ Aucune image trouvée.");
       }
 
       if (count) {
         await message.unsend(loading.messageID).catch(() => {});
 
-        const sent = await sendImages(
+        const result = await sendPinterestImages(
           message,
           allImageUrls.slice(0, count),
           query
         );
 
         return message.reply(
-          sent
-            ? `✅ ${sent} image(s) envoyée(s) avec succès !`
-            : "❌ Impossible de récupérer les images."
+          `╭───〔 PINTEREST 〕───╮\n` +
+          `│ ✅ Envoyées : ${result.sent}\n` +
+          `│ ❌ Échecs : ${result.failed}\n` +
+          `╰──────────────────╯\n\n` +
+          `ᏝᏬᏨᎥᎰᎬᏒ ᎷᎾᏒᏁᎨᎶᏕᎿᎯᏒ`
         );
       }
 
       const imagesPerPage = 21;
       const totalPages = Math.ceil(allImageUrls.length / imagesPerPage);
-      const urls = allImageUrls.slice(0, imagesPerPage);
 
       const { outputPath, displayedMap } = await generateCanvas(
-        urls, query, 1, totalPages
+        allImageUrls.slice(0, imagesPerPage),
+        query,
+        1,
+        totalPages
       );
 
       await message.unsend(loading.messageID).catch(() => {});
@@ -218,13 +220,13 @@ module.exports = {
         const sentMessage = await message.reply({
           body:
             `╭───〔 PINTEREST 〕───╮\n` +
-            `│ 🔎 Recherche : ${query}\n` +
-            `│ 🖼️ Résultats : ${allImageUrls.length}\n` +
-            `│ 📄 Page : 1/${totalPages}\n` +
+            `│ 🔎 ${query}\n` +
+            `│ 🖼️ ${allImageUrls.length} résultats\n` +
+            `│ 📄 Page 1/${totalPages}\n` +
             `│\n` +
             `│ Réponds avec un numéro\n` +
             `│ pour recevoir une photo.\n` +
-            `│ Écris "next" pour continuer.\n` +
+            `│ Écris next pour continuer.\n` +
             `╰──────────────────╯\n\n` +
             `ᏝᏬᏨᎥᎰᎬᏒ ᎷᎾᏒᏁᎨᎶᏕᎿᎯᏒ`,
           attachment: fs.createReadStream(outputPath)
@@ -245,14 +247,15 @@ module.exports = {
       }
 
     } catch (error) {
-      console.error("Pinterest error:", error.response?.data || error.message);
+      console.error("PINTEREST ERROR:", error.response?.data || error.stack || error.message);
 
       if (loading) {
         await message.unsend(loading.messageID).catch(() => {});
       }
 
       return message.reply(
-        "❌ Pinterest est momentanément indisponible.\nRéessaie plus tard."
+        "❌ Une erreur est survenue pendant la recherche Pinterest.\n" +
+        "Vérifie que l'API est disponible et réessaie."
       );
     }
   },
@@ -260,7 +263,7 @@ module.exports = {
   onReply: async function ({ event, message, Reply }) {
     try {
       if (!Reply) {
-        return message.reply("❌ Session expirée. Relance la commande.");
+        return message.reply("❌ Session expirée. Relance Pinterest.");
       }
 
       if (String(event.senderID) !== String(Reply.author)) return;
@@ -269,51 +272,34 @@ module.exports = {
 
       if (input === "next") {
         if (Reply.currentPage >= Reply.totalPages) {
-          return message.reply("📌 Tu es déjà sur la dernière page.");
+          return message.reply("📌 Tu es sur la dernière page.");
         }
 
         const nextPage = Reply.currentPage + 1;
         const start = (nextPage - 1) * Reply.imagesPerPage;
-        const urls = Reply.allImageUrls.slice(
-          start,
-          start + Reply.imagesPerPage
+
+        const { outputPath, displayedMap } = await generateCanvas(
+          Reply.allImageUrls.slice(start, start + Reply.imagesPerPage),
+          Reply.query,
+          nextPage,
+          Reply.totalPages
         );
 
-        const loading = await message.reply("⏳ Chargement de la page...");
-
         try {
-          const { outputPath, displayedMap } = await generateCanvas(
-            urls,
-            Reply.query,
-            nextPage,
-            Reply.totalPages
-          );
+          const sentMessage = await message.reply({
+            body:
+              `📌 PINTEREST — PAGE ${nextPage}/${Reply.totalPages}\n\n` +
+              `Réponds avec un numéro pour recevoir une image ou écris next.`,
+            attachment: fs.createReadStream(outputPath)
+          });
 
-          try {
-            const sentMessage = await message.reply({
-              body:
-                `📌 PINTEREST — PAGE ${nextPage}/${Reply.totalPages}\n\n` +
-                `Réponds avec un numéro pour recevoir la photo.\n` +
-                `Écris "next" pour continuer.\n\n` +
-                `ᏝᏬᏨᎥᎰᎬᏒ ᎷᎾᏒᏁᎨᎶᏕᎿᎯᏒ`,
-              attachment: fs.createReadStream(outputPath)
-            });
-
-            global.GoatBot.onReply.set(sentMessage.messageID, {
-              commandName: "pinterest",
-              author: Reply.author,
-              allImageUrls: Reply.allImageUrls,
-              query: Reply.query,
-              imagesPerPage: Reply.imagesPerPage,
-              currentPage: nextPage,
-              totalPages: Reply.totalPages,
-              displayedMap
-            });
-          } finally {
-            await fs.remove(outputPath).catch(() => {});
-          }
+          global.GoatBot.onReply.set(sentMessage.messageID, {
+            ...Reply,
+            currentPage: nextPage,
+            displayedMap
+          });
         } finally {
-          await message.unsend(loading.messageID).catch(() => {});
+          await fs.remove(outputPath).catch(() => {});
         }
 
         return;
@@ -321,36 +307,30 @@ module.exports = {
 
       const number = Number(input);
 
-      if (!Number.isInteger(number) || number < 1) {
-        return message.reply(
-          '❌ Réponds avec un numéro valide ou écris "next".'
-        );
-      }
-
-      const { displayedMap } = Reply;
-
-      if (!Array.isArray(displayedMap) || number > displayedMap.length) {
-        return message.reply("❌ Numéro invalide pour cette page.");
+      if (!Number.isInteger(number) || number < 1 ||
+          number > Reply.displayedMap.length) {
+        return message.reply('❌ Numéro invalide. Réponds avec un numéro affiché ou écris "next".');
       }
 
       const pageStart = (Reply.currentPage - 1) * Reply.imagesPerPage;
-      const originalIndex = pageStart + displayedMap[number - 1];
-      const imageUrl = Reply.allImageUrls[originalIndex];
+      const originalIndex = pageStart + Reply.displayedMap[number - 1];
+      const url = Reply.allImageUrls[originalIndex];
 
-      const result = await downloadImage(imageUrl);
+      const stream = await getStreamFromURL(url);
 
-      if (!result) {
+      if (!stream) {
         return message.reply("❌ Impossible de récupérer cette image.");
       }
 
-      await message.reply({
+      return message.reply({
         body: `🖼️ Image #${number} — ${Reply.query}`,
-        attachment: Readable.from(result.buffer)
+        attachment: stream
       });
 
     } catch (error) {
-      console.error("Pinterest reply error:", error.message);
-      return message.reply("❌ Une erreur est survenue. Réessaie.");
+      console.error("PINTEREST REPLY ERROR:", error.stack || error.message);
+      return message.reply("❌ Erreur pendant l'envoi de l'image.");
     }
   }
 };
+                                    
