@@ -26,12 +26,12 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1830943487.071,
+        "expirationDate": 1831066110.592,
         "storeId": null
     },
     {
         "name": "fr",
-        "value": "0grLxvbGpuJYkVher.AWfGLE6B0ZKQPIJK7c_vmmzN6zE5R37n63J_qxpY5fsrgCsmct8.BrB1fL..AAA.0.0.BrFGlm.AWdy_ZsabMpkxoOsShyuBAzC2oU",
+        "value": "0grLxvbGpuJYkVher.AWeFHbhfDmjgAooSFw6kug5iCcntUrMGWL9J9JSTclP6eWLJjNA.BrB1fL..AAA.0.0.BrFIIa.AWfqWPJjDk2BS59wOX8hP7BYBmo",
         "domain": ".facebook.com",
         "hostOnly": false,
         "path": "/",
@@ -41,7 +41,7 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1804275816.706,
+        "expirationDate": 1804282139.976,
         "storeId": null
     },
     {
@@ -56,12 +56,12 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1801683818,
+        "expirationDate": 1801690141,
         "storeId": null
     },
     {
         "name": "xs",
-        "value": "9%3AfAtZWR33w5vZ1Q%3A2%3A1796499728%3A-1%3A-1",
+        "value": "24%3AuRosdoMB-C8qVA%3A2%3A1796500524%3A-1%3A-1",
         "domain": ".facebook.com",
         "hostOnly": false,
         "path": "/",
@@ -71,12 +71,12 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1828035731.62,
+        "expirationDate": 1828036528.272,
         "storeId": null
     },
     {
         "name": "fbl_st",
-        "value": "100437855%3BT%3A29941663",
+        "value": "101022306%3BT%3A29941769",
         "domain": ".facebook.com",
         "hostOnly": false,
         "path": "/",
@@ -86,7 +86,7 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1828035818,
+        "expirationDate": 1828042141,
         "storeId": null
     },
     {
@@ -130,7 +130,7 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1828035731.62,
+        "expirationDate": 1828036528.272,
         "storeId": null
     },
     {
@@ -160,7 +160,7 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1831059816.706,
+        "expirationDate": 1831066139.976,
         "storeId": null
     },
     {
@@ -190,27 +190,26 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1831059731.62,
+        "expirationDate": 1831060528.272,
         "storeId": null
     },
     {
         "name": "wd",
-        "value": "408x774",
+        "value": "408x893",
         "domain": ".facebook.com",
         "hostOnly": false,
         "path": "/",
         "secure": true,
         "httpOnly": false,
-        "sameSite": "lax",
-        "session": false,
+        "sameSite": null,
+        "session": true,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1797104642,
         "storeId": null
     },
     {
         "name": "wl_cbv",
-        "value": "v2%3Bclient_version%3A3379%3Btimestamp%3A1796499814",
+        "value": "v2%3Bclient_version%3A3379%3Btimestamp%3A1796506138",
         "domain": ".facebook.com",
         "hostOnly": false,
         "path": "/",
@@ -220,7 +219,21 @@
         "session": false,
         "firstPartyDomain": "",
         "partitionKey": null,
-        "expirationDate": 1804275818,
+        "expirationDate": 1804282140,
+        "storeId": null
+    },
+    {
+        "name": "x-referer",
+        "value": "eyJyIjoiLz9yYW5kPTU1MjA1OTk3NiIsImgiOiIvP3JhbmQ9NTUyMDU5OTc2IiwicyI6Im0ifQ%3D%3D",
+        "domain": ".facebook.com",
+        "hostOnly": false,
+        "path": "/",
+        "secure": true,
+        "httpOnly": false,
+        "sameSite": "no_restriction",
+        "session": true,
+        "firstPartyDomain": "",
+        "partitionKey": null,
         "storeId": null
     }
 ]
